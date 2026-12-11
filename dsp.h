@@ -20,7 +20,9 @@ struct OutputConfig {
   float lpfHz = 18000.0f;
   float delayMs = 0.0f;
   float limiterDb = -1.0f;
+  float eqFreqHz[EQ_BANDS];
   float eqDb[EQ_BANDS] = {};
+  float eqQ[EQ_BANDS];
 };
 
 struct DspConfig {
@@ -40,5 +42,6 @@ void dspBegin();
 void dspProcessFrame(float inL, float inR, float out[4]);
 void dspRebuildFilters();
 void dspResetState();
+float dspEqResponseDb(uint8_t output, float frequencyHz);
 float dbToLinear(float db);
 float clampf(float x, float lo, float hi);

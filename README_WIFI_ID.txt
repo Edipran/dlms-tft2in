@@ -15,6 +15,14 @@ CONTROL
 - Browser refreshes parameter state every 4 seconds so local changes
   made from the encoder are reflected on the phone.
 - Parameter changes are applied by the ESP32 main loop's web server.
+- The TFT EQ page shows the combined response curve for the selected output.
+- From an EQ OUT menu entry, press the encoder to enter EQ editing. Rotate to
+  select one of 31 bands; press to cycle through frequency, gain, and Q.
+  Rotate to adjust the active value. Press after Q to exit editing, then rotate
+  to return to the main menu.
+- Each output has 31 peaking filters. Frequency is adjustable from 20 Hz to
+  20 kHz, gain from -12 to +12 dB, and Q from 0.3 to 10. The web page still
+  controls EQ gain only.
 
 LIBRARIES
 - ESP32 Arduino core 3.x
@@ -39,8 +47,10 @@ IMPORTANT ENGINEERING NOTES
   by I2S0 clocks. Do not assume the two DACs are sample-synchronous until
   clock wiring and hardware mode are verified.
 - The current EQ implementation is 31 peaking biquads per output, not a
-  standards-compliant octave graphic-EQ filter bank. The UI labels the
-  31 frequency bands; measure and tune before speaker use.
+  standards-compliant octave graphic-EQ filter bank. The TFT graph displays
+  the combined filter response; measure and tune before speaker use.
+- Previously saved presets remain loadable; their EQ frequencies and Q values
+  are initialized to the original 31-band frequency list and Q 1.414.
 - Limiter implementation in v1.0 is a simple peak envelope limiter with
   immediate attack and fixed release; the web interface controls threshold.
 - Audio DSP and Wi-Fi coexistence, CPU load, latency, clipping, thermal
