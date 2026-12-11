@@ -2,6 +2,10 @@
 #include <Arduino.h>
 
 // Target: ESP32-S3 N16R8, Arduino-ESP32 core 3.x
+#ifndef MENU_ONLY
+#define MENU_ONLY 0
+#endif
+
 static constexpr uint32_t AUDIO_SAMPLE_RATE = 48000;
 static constexpr size_t AUDIO_BLOCK_FRAMES = 128;
 static constexpr float AUDIO_FS = 48000.0f;

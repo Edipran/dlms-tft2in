@@ -17,19 +17,32 @@ void setup() {
   presetLoad(0); // Load factory/default slot if available
 
   if (!uiBegin()) Serial.println("TFT initialization failed");
+#if MENU_ONLY
+  Serial.println("MENU_ONLY enabled: I2S audio is disabled.");
+#else
   if (!audioBegin()) {
     Serial.println("Audio initialization failed. Check I2S pins and wiring.");
     while (true) delay(1000);
   }
+#endif
 
-  if (webControlBegin()) uiSetStatus("WIFI 192.168.4.1");
+  bool wifiReady = webControlBegin();
+#if MENU_ONLY
+  uiSetStatus(wifiReady ? "MENU ONLY - AUDIO OFF" : "MENU ONLY WIFI ERROR");
+  Serial.println(wifiReady ? "Menu-only controls ready: TFT / rotary / Wi-Fi."
+                           : "Menu-only mode running; Wi-Fi AP failed.");
+#else
+  if (wifiReady) uiSetStatus("WIFI 192.168.4.1");
   else uiSetStatus("WIFI AP ERROR");
   Serial.println("Audio engine ready: 48 kHz / 24-bit / 2-in / 4-out");
+#endif
 }
 
 void loop() {
   rotaryUpdate();
   uiUpdate();
   webControlUpdate();
+#if !MENU_ONLY
   audioProcess();
+#endif
 }

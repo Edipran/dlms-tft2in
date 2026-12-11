@@ -7,6 +7,10 @@ MODE
 - Password: GBL-DLMS123
 - Web address: http://192.168.4.1
 - No router or internet is required.
+- For menu-only testing without ADC/DAC modules, set MENU_ONLY to 1 in
+  config.h, then compile and upload. TFT, rotary controls, Wi-Fi, and presets
+  remain active; audio I2S is not initialized or processed. Set it back to 0
+  before compiling the normal audio firmware.
 
 CONTROL
 - TFT ILI9341 and rotary encoder remain enabled.
