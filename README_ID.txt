@@ -36,12 +36,11 @@ FIRST POWER-UP:
 4. Start with all amplifier gains low.
 
 KNOWN IMPLEMENTATION SCOPE:
-This is the initial functional firmware framework. It implements 2x4 routing,
-31 peaking-EQ sections per output, 2nd-order HPF/LPF, delay, output limiter,
-input/output gain, rotary menu, and Preferences preset save/load.
-The current UI exposes the main parameters and EQ-band selection. The menu
-does not yet expose every route matrix crosspoint or all EQ band values as
-separate pages; those are the next UI expansion.
+This is the functional firmware framework. It implements 2x4 routing,
+31 fixed-frequency graphic-EQ bands per output, 2nd-order HPF/LPF, delay,
+output limiter, input/output gain, rotary menu, and five named Preferences
+presets. The TFT menu exposes EQ gain editing and preset save/load/name editing.
+The full route matrix remains available through the Wi-Fi web interface.
 The limiter uses a peak detector with a simple release smoother; it is not
 a standards-certified loudspeaker protection limiter.
 The two independent I2S controllers are clocked at the same nominal sample

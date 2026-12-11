@@ -22,7 +22,7 @@ static const char INDEX_HTML[] PROGMEM = R"GBLHTML(
 <section id="input" class="panel hidden"><h3>Input Setup</h3><div id="inputs" class="grid"></div></section>
 <section id="outputs" class="panel hidden"><h3>Output Processing</h3><div id="outputsBox" class="grid"></div></section>
 <section id="eq" class="panel hidden"><h3>Graphic EQ per Output</h3><label>Pilih kanal</label> <select id="eqOut"><option value="0">Output 1</option><option value="1">Output 2</option><option value="2">Output 3</option><option value="3">Output 4</option></select><div id="eqBands" class="eqgrid"></div></section>
-<section id="preset" class="panel hidden"><h3>Preset</h3><p class="muted">Delapan slot tersimpan di memori internal ESP32.</p><label>Nomor preset</label> <select id="slot"><option>0</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option></select><div class="actions" style="margin-top:12px"><button class="btn primary" onclick="preset('save')">Simpan Preset</button><button class="btn" onclick="preset('load')">Panggil Preset</button></div><p id="presetMsg" class="muted"></p></section>
+<section id="preset" class="panel hidden"><h3>Preset</h3><p class="muted">Lima slot tersimpan di memori internal ESP32.</p><label>Preset</label> <select id="slot" onchange="selectPreset()"></select><div class="control"><label for="presetName">Nama preset (maks. 16 karakter)</label><input id="presetName" maxlength="16" autocomplete="off" style="display:block;width:100%;margin-top:8px;padding:10px;border-radius:7px;border:1px solid var(--line);background:#07152d;color:white"></div><div class="actions" style="margin-top:12px"><button class="btn primary" onclick="preset('save')">Simpan Setting</button><button class="btn" onclick="preset('load')">Muat Setting</button><button class="btn" onclick="preset('rename')">Simpan Nama</button></div><p id="presetMsg" class="muted"></p></section>
 <p class="muted">Perubahan parameter diterapkan langsung. TFT dan rotary encoder tetap aktif. Gunakan tombol kembali/refresh jika koneksi terputus.</p></main>
 <script>
 const freqs=[20,25,31.5,40,50,63,80,100,125,160,200,250,315,400,500,630,800,1000,1250,1600,2000,2500,3150,4000,5000,6300,8000,10000,12500,16000,20000];let state=null;const $=id=>document.getElementById(id);
@@ -33,9 +33,11 @@ async function load(){try{let r=await fetch('/api/state');state=await r.json();$
 function render(){
 $('inputs').innerHTML=state.input.map((v,i)=>slider('Input '+(i?'B':'A')+' Gain','in'+i,v,-60,12,.5,'dB')).join('');
 $('routes').innerHTML=state.route.map((row,i)=>`<div class="control"><b>Output ${i+1}</b><div class="route">${row.map((v,j)=>`<label>IN ${j?'B':'A'}<input type="range" min="-90" max="12" step="0.5" value="${v}" oninput="this.nextElementSibling.textContent=Number(this.value).toFixed(1)+' dB'" onchange="setp('r${j}${i}',this.value)"><span class="value">${Number(v).toFixed(1)} dB</span></label>`).join('')}</div></div>`).join('');
-$('outputsBox').innerHTML=state.out.map((o,i)=>`<div class="control"><h3>Output ${i+1}</h3>${slider('Gain','og'+i,o.gain,-60,12,.5,'dB')}${slider('HPF','hp'+i,o.hpf,20,20000,1,'Hz')}${slider('LPF','lp'+i,o.lpf,20,20000,1,'Hz')}${slider('Delay','dl'+i,o.delay,0,250,.1,'ms')}${slider('Limiter Threshold','lm'+i,o.limiter,-24,0,.5,'dB')}</div>`).join('');renderEq();}
+$('outputsBox').innerHTML=state.out.map((o,i)=>`<div class="control"><h3>Output ${i+1}</h3>${slider('Gain','og'+i,o.gain,-60,12,.5,'dB')}${slider('HPF','hp'+i,o.hpf,20,20000,1,'Hz')}${slider('LPF','lp'+i,o.lpf,20,20000,1,'Hz')}${slider('Delay','dl'+i,o.delay,0,250,.1,'ms')}${slider('Limiter Threshold','lm'+i,o.limiter,-24,0,.5,'dB')}</div>`).join('');renderEq();renderPresets();}
 function renderEq(){let o=Number($('eqOut').value);$('eqBands').innerHTML=state.out[o].eq.map((v,b)=>`<div class="eqitem"><div class="row"><label>${freqs[b]} Hz</label><span class="value" id="v_eq${o}_${b}">${Number(v).toFixed(1)} dB</span></div><input type="range" min="-12" max="12" step="0.5" value="${v}" oninput="preview('eq${o}_${b}',this.value,'dB')" onchange="setp('eq${o}_${b}',this.value)"></div>`).join('')}
-async function preset(action){try{let r=await fetch('/api/preset?action='+action+'&slot='+$('slot').value);let j=await r.json();$('presetMsg').textContent=j.ok?'Preset '+action+' berhasil':'Preset gagal';if(j.ok&&action==='load')await load()}catch(e){$('presetMsg').textContent='Kesalahan koneksi'}}
+function renderPresets(){let slot=$('slot'),current=slot.value||'0';slot.innerHTML=state.presetNames.map((name,i)=>`<option value="${i}">Preset ${i+1} - ${name}</option>`).join('');slot.value=current;if(document.activeElement!==$('presetName'))$('presetName').value=state.presetNames[Number(slot.value)]||'';}
+function selectPreset(){if(state)$('presetName').value=state.presetNames[Number($('slot').value)]||''}
+async function preset(action){try{let url='/api/preset?action='+action+'&slot='+$('slot').value;if(action==='rename')url+='&name='+encodeURIComponent($('presetName').value);let r=await fetch(url);let j=await r.json();if(!j.ok)throw Error(j.message||'Gagal');$('presetMsg').textContent=action==='rename'?'Nama preset disimpan':'Preset '+(action==='save'?'disimpan':'dimuat');await load()}catch(e){$('presetMsg').textContent='Gagal: '+e.message}}
 document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tabs button').forEach(x=>x.classList.remove('active'));b.classList.add('active');document.querySelectorAll('main section').forEach(x=>x.classList.add('hidden'));$(b.dataset.tab).classList.remove('hidden')});$('eqOut').onchange=renderEq;load();setInterval(load,4000);
 </script></body></html>
 )GBLHTML";
@@ -55,6 +57,16 @@ static void handleState() {
     OutputConfig &c=gDsp.out[o];
     s += "{\"gain\":"+String(c.gainDb,1)+",\"hpf\":"+String(c.hpfHz,1)+",\"lpf\":"+String(c.lpfHz,1)+",\"delay\":"+String(c.delayMs,1)+",\"limiter\":"+String(c.limiterDb,1)+",\"eq\":[";
     for(int b=0;b<EQ_BANDS;b++){if(b)s+=',';s+=String(c.eqDb[b],1);} s += "]}";
+  }
+  s += "],\"presetNames\":[";
+  for(int slot=0;slot<PRESET_COUNT;slot++) {
+    if(slot) s += ',';
+    char name[PRESET_NAME_MAX+1];
+    if(!presetGetName(slot,name,sizeof(name))) {
+      server.send(500,"application/json","{\"error\":\"preset name read failed\"}");
+      return;
+    }
+    s += '"'; s += name; s += '"';
   }
   s += "]}";
   server.send(200,"application/json",s);
@@ -86,12 +98,23 @@ static void handleSet() {
   sendJson(true,"applied");
 }
 static void handlePreset() {
-  int slot=server.hasArg("slot")?server.arg("slot").toInt():0;
-  if(slot<0||slot>7){sendJson(false,"slot must be 0..7");return;}
+  int slot=0;
+  if(server.hasArg("slot")) {
+    String slotValue=server.arg("slot");
+    slot=slotValue.toInt();
+    if(slotValue!=String(slot)){sendJson(false,"invalid preset slot");return;}
+  }
+  if(slot<0||slot>=PRESET_COUNT){sendJson(false,"slot must be 0..4");return;}
   String action=server.arg("action"); bool ok=false;
   if(action=="save")ok=presetSave((uint8_t)slot);
   else if(action=="load")ok=presetLoad((uint8_t)slot);
-  sendJson(ok,ok?"preset done":"preset operation failed");
+  else if(action=="rename") {
+    if(!server.hasArg("name")){sendJson(false,"missing preset name");return;}
+    String name=server.arg("name");
+    ok=presetSetName((uint8_t)slot,name.c_str());
+    if(!ok){sendJson(false,"name must be 1..16 letters, numbers, spaces, - or _");return;}
+  }
+  sendJson(ok,ok?"preset done":"unknown preset action");
 }
 
 bool webControlBegin() {

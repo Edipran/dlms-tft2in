@@ -11,18 +11,22 @@ MODE
 CONTROL
 - TFT ILI9341 and rotary encoder remain enabled.
 - Phone browser controls routing, input gain, output gain, HPF, LPF,
-  delay, limiter threshold, 31-band EQ per output, and 8 preset slots.
+  delay, limiter threshold, 31-band EQ per output, and 5 named preset slots.
 - Browser refreshes parameter state every 4 seconds so local changes
   made from the encoder are reflected on the phone.
 - Parameter changes are applied by the ESP32 main loop's web server.
-- The TFT EQ page shows the combined response curve for the selected output.
-- From an EQ OUT menu entry, press the encoder to enter EQ editing. Rotate to
-  select one of 31 bands; press to cycle through frequency, gain, and Q.
-  Rotate to adjust the active value. Press after Q to exit editing, then rotate
-  to return to the main menu.
-- Each output has 31 peaking filters. Frequency is adjustable from 20 Hz to
-  20 kHz, gain from -12 to +12 dB, and Q from 0.3 to 10. The web page still
-  controls EQ gain only.
+- The TFT EQ page shows 31 vertical gain sliders for the selected output.
+- From an EQ OUT menu entry, press the encoder to enter band selection. Rotate
+  to select a band; press to edit its gain, then rotate to adjust it in 0.5 dB
+  steps. Press again to select another band. Hold the encoder to return to
+  the menu.
+- Each output has 31 peaking filters centered at fixed 1/3-octave frequencies
+  from 20 Hz to 20 kHz. Gain is adjustable from -12 to +12 dB and filter Q is
+  fixed to 4.318. The web page controls EQ gain only.
+- Presets can be saved, loaded, and renamed from the TFT/rotary menu or web
+  page. On TFT, open PRESET MANAGER, select a slot and action; rotate to
+  change a name character, press to move to the next character, and hold to
+  save. Names are 1-16 letters, numbers, spaces, hyphens, or underscores.
 
 LIBRARIES
 - ESP32 Arduino core 3.x
@@ -46,11 +50,9 @@ IMPORTANT ENGINEERING NOTES
   must be validated electrically; GPIO38/39 are not automatically driven
   by I2S0 clocks. Do not assume the two DACs are sample-synchronous until
   clock wiring and hardware mode are verified.
-- The current EQ implementation is 31 peaking biquads per output, not a
-  standards-compliant octave graphic-EQ filter bank. The TFT graph displays
-  the combined filter response; measure and tune before speaker use.
-- Previously saved presets remain loadable; their EQ frequencies and Q values
-  are initialized to the original 31-band frequency list and Q 1.414.
+- The EQ uses 31 peaking biquads per output with fixed 1/3-octave centers and
+  Q 4.318. Existing presets remain loadable; their saved frequency and Q
+  fields are normalized to the new fixed graphic-EQ values when loaded.
 - Limiter implementation in v1.0 is a simple peak envelope limiter with
   immediate attack and fixed release; the web interface controls threshold.
 - Audio DSP and Wi-Fi coexistence, CPU load, latency, clipping, thermal

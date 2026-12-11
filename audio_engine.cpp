@@ -70,7 +70,7 @@ bool audioIsRunning(){return running;}
 
 static inline int32_t floatToI2S(float x) {
   int32_t s=(int32_t)(clampf(x,-0.999999f,0.999999f)*8388607.0f);
-  return (int32_t)(s<<8); // 24-bit sample left-aligned in 32-bit slot
+  return s*256; // 24-bit sample left-aligned in 32-bit slot
 }
 void audioProcess() {
   if(!running) return;

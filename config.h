@@ -33,5 +33,7 @@ static constexpr int PIN_ENC_SW = 18;
 static constexpr uint8_t DSP_INPUTS = 2;
 static constexpr uint8_t DSP_OUTPUTS = 4;
 static constexpr uint8_t EQ_BANDS = 31;
+static constexpr uint8_t PRESET_COUNT = 5;
+static constexpr size_t PRESET_NAME_MAX = 16;
 static constexpr uint16_t MAX_DELAY_MS = 250;
 static constexpr uint32_t PRESET_MAGIC = 0x47424C31; // "GBL1"

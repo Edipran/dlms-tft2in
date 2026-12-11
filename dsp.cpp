@@ -9,6 +9,7 @@ const float gEqFreq[EQ_BANDS] = {
   800,1000,1250,1600,2000,2500,3150,4000,5000,6300,8000,10000,
   12500,16000,20000
 };
+static constexpr float GRAPHIC_EQ_Q = 4.318f;
 
 static Biquad eqFilter[4][EQ_BANDS];
 static Biquad hpf[4], lpf[4];
@@ -48,11 +49,14 @@ static void makeHighpass(Biquad &q,float fs,float fc,float Q) {
 
 void dspRebuildFilters() {
   for (int o=0;o<4;o++) {
-    for (int b=0;b<EQ_BANDS;b++)
+    for (int b=0;b<EQ_BANDS;b++) {
+      gDsp.out[o].eqFreqHz[b]=gEqFreq[b];
+      gDsp.out[o].eqQ[b]=GRAPHIC_EQ_Q;
       makePeaking(eqFilter[o][b], AUDIO_FS,
-                  clampf(gDsp.out[o].eqFreqHz[b],20.0f,20000.0f),
+                  gEqFreq[b],
                   clampf(gDsp.out[o].eqDb[b],-12,12),
-                  clampf(gDsp.out[o].eqQ[b],0.3f,10.0f));
+                  GRAPHIC_EQ_Q);
+    }
     makeHighpass(hpf[o], AUDIO_FS, gDsp.out[o].hpfHz, 0.7071f);
     makeLowpass(lpf[o], AUDIO_FS, gDsp.out[o].lpfHz, 0.7071f);
     delaySamples[o]=(uint32_t)(clampf(gDsp.out[o].delayMs,0,MAX_DELAY_MS)*AUDIO_FS/1000.0f);
@@ -87,7 +91,7 @@ void dspBegin() {
   for(int o=0;o<DSP_OUTPUTS;o++)
     for(int b=0;b<EQ_BANDS;b++) {
       gDsp.out[o].eqFreqHz[b]=gEqFreq[b];
-      gDsp.out[o].eqQ[b]=1.4142f;
+      gDsp.out[o].eqQ[b]=GRAPHIC_EQ_Q;
     }
   dspRebuildFilters();
   dspResetState();
