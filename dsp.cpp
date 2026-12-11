@@ -49,12 +49,32 @@ static void makeHighpass(Biquad &q,float fs,float fc,float Q) {
 void dspRebuildFilters() {
   for (int o=0;o<4;o++) {
     for (int b=0;b<EQ_BANDS;b++)
-      makePeaking(eqFilter[o][b], AUDIO_FS, gEqFreq[b],
-                  clampf(gDsp.out[o].eqDb[b],-12,12), 1.4142f);
+      makePeaking(eqFilter[o][b], AUDIO_FS,
+                  clampf(gDsp.out[o].eqFreqHz[b],20.0f,20000.0f),
+                  clampf(gDsp.out[o].eqDb[b],-12,12),
+                  clampf(gDsp.out[o].eqQ[b],0.3f,10.0f));
     makeHighpass(hpf[o], AUDIO_FS, gDsp.out[o].hpfHz, 0.7071f);
     makeLowpass(lpf[o], AUDIO_FS, gDsp.out[o].lpfHz, 0.7071f);
     delaySamples[o]=(uint32_t)(clampf(gDsp.out[o].delayMs,0,MAX_DELAY_MS)*AUDIO_FS/1000.0f);
   }
+}
+float dspEqResponseDb(uint8_t output, float frequencyHz) {
+  if (output >= DSP_OUTPUTS || frequencyHz <= 0.0f) return 0.0f;
+  float w=2.0f*PI*frequencyHz/AUDIO_FS;
+  float c1=cosf(w), s1=sinf(w), c2=cosf(2.0f*w), s2=sinf(2.0f*w);
+  float responseDb=0.0f;
+  for(int b=0;b<EQ_BANDS;b++) {
+    const Biquad &q=eqFilter[output][b];
+    float nr=q.b0+q.b1*c1+q.b2*c2;
+    float ni=-q.b1*s1-q.b2*s2;
+    float dr=1.0f+q.a1*c1+q.a2*c2;
+    float di=-q.a1*s1-q.a2*s2;
+    float numerator=nr*nr+ni*ni;
+    float denominator=dr*dr+di*di;
+    if(numerator>1e-20f && denominator>1e-20f)
+      responseDb+=10.0f*log10f(numerator/denominator);
+  }
+  return responseDb;
 }
 void dspResetState() {
   for(int o=0;o<4;o++) {
@@ -64,6 +84,11 @@ void dspResetState() {
   }
 }
 void dspBegin() {
+  for(int o=0;o<DSP_OUTPUTS;o++)
+    for(int b=0;b<EQ_BANDS;b++) {
+      gDsp.out[o].eqFreqHz[b]=gEqFreq[b];
+      gDsp.out[o].eqQ[b]=1.4142f;
+    }
   dspRebuildFilters();
   dspResetState();
 }
